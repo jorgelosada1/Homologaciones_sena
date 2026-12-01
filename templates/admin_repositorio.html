@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}Repositorio · Admin{% endblock %}
+{% block content %}
+<div class="page-head"><div><h2><span class="head-icon blue"><i class="fa-solid fa-folder-open"></i></span> Repositorio comercial</h2><p>Carga los documentos (PDF o imagen) y administra los enlaces que ven los asesores. Los archivos se guardan en el servidor, en <code>data/documentos/</code>.</p></div>
+    <div class="actions"><a class="btn btn-secondary" href="/repositorio"><i class="fa-regular fa-eye"></i> Ver como asesor</a></div></div>
+{% include "_admin_nav.html" %}
+
+<h3 style="font-size:15px;margin:6px 0 10px"><i class="fa-regular fa-file-lines"></i> Documentos</h3>
+<div class="table-wrap">
+    <table class="table"><thead><tr><th>Documento</th><th>Archivo</th><th class="num">Acciones</th></tr></thead><tbody>
+    {% for d in repo.documentos %}
+    <tr>
+        <td style="min-width:280px">
+            <form method="POST" class="stack" style="gap:6px"><input type="hidden" name="action" value="doc_update"><input type="hidden" name="index" value="{{ loop.index0 }}">
+                <input type="text" name="nombre" value="{{ d.nombre }}" required>
+                <div class="row" style="gap:6px"><input type="text" name="descripcion" value="{{ d.descripcion }}" placeholder="Descripción (opcional)" style="flex:1"><button class="btn btn-ghost btn-sm" title="Guardar nombre"><i class="fa-solid fa-floppy-disk"></i></button></div>
+            </form>
+        </td>
+        <td style="min-width:300px">
+            {% if d.disponible %}<div class="small" style="margin-bottom:6px"><a href="{{ url_for('repositorio_documento', filename=d.archivo) }}" target="_blank"><i class="fa-solid fa-file-pdf"></i> {{ d.archivo }}</a> · {{ d.size|human_size }}</div>
+            {% else %}<span class="badge orange" style="margin-bottom:6px">Pendiente por cargar</span>{% endif %}
+            <form method="POST" enctype="multipart/form-data" class="row" style="gap:6px"><input type="hidden" name="action" value="doc_upload"><input type="hidden" name="index" value="{{ loop.index0 }}">
+                <input type="file" name="archivo" accept="application/pdf,image/*" required style="flex:1;height:auto;padding:6px">
+                <button class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> {{ 'Reemplazar' if d.disponible else 'Subir' }}</button>
+            </form>
+        </td>
+        <td class="num nowrap">
+            <form method="POST" style="display:inline"><input type="hidden" name="action" value="doc_move"><input type="hidden" name="dir" value="up"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="icon-btn sm" title="Subir"><i class="fa-solid fa-arrow-up"></i></button></form>
+            <form method="POST" style="display:inline"><input type="hidden" name="action" value="doc_move"><input type="hidden" name="dir" value="down"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="icon-btn sm" title="Bajar"><i class="fa-solid fa-arrow-down"></i></button></form>
+            {% if d.disponible %}<form method="POST" style="display:inline" data-confirm="¿Quitar el archivo de {{ d.nombre }}? El documento queda como pendiente."><input type="hidden" name="action" value="doc_quitar_archivo"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="btn btn-ghost btn-sm" title="Quitar archivo"><i class="fa-solid fa-file-circle-xmark"></i></button></form>{% endif %}
+            <form method="POST" style="display:inline" data-confirm="¿Eliminar {{ d.nombre }} del repositorio?"><input type="hidden" name="action" value="doc_delete"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="btn btn-danger-soft btn-sm" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></form>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+</div>
+<form method="POST" class="card card-pad row mt-1 mb-3" style="gap:8px"><input type="hidden" name="action" value="doc_add">
+    <i class="fa-solid fa-plus" style="color:var(--brand)"></i>
+    <input type="text" name="nombre" placeholder="Nombre del nuevo documento" required style="flex:1;min-width:200px">
+    <input type="text" name="descripcion" placeholder="Descripción (opcional)" style="flex:1;min-width:200px">
+    <button class="btn btn-secondary btn-sm">Agregar documento</button>
+</form>
+
+<h3 style="font-size:15px;margin:18px 0 10px"><i class="fa-solid fa-link"></i> Enlaces</h3>
+<div class="table-wrap">
+    <table class="table"><thead><tr><th>Nombre</th><th>Enlace</th><th>Descripción</th><th class="num">Acciones</th></tr></thead><tbody>
+    {% for l in repo.enlaces %}
+    <tr>
+        <td><input form="l{{ loop.index0 }}" type="text" name="nombre" value="{{ l.nombre }}" required style="min-width:180px"></td>
+        <td><input form="l{{ loop.index0 }}" type="url" name="url" value="{{ l.url }}" required style="min-width:320px"></td>
+        <td><input form="l{{ loop.index0 }}" type="text" name="descripcion" value="{{ l.descripcion }}" placeholder="Opcional" style="min-width:160px"></td>
+        <td class="num nowrap">
+            <form id="l{{ loop.index0 }}" method="POST" style="display:inline"><input type="hidden" name="action" value="link_update"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="btn btn-primary btn-sm" title="Guardar"><i class="fa-solid fa-floppy-disk"></i></button></form>
+            <a class="icon-btn sm" href="{{ l.url }}" target="_blank" rel="noopener" title="Abrir"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+            <form method="POST" style="display:inline"><input type="hidden" name="action" value="link_move"><input type="hidden" name="dir" value="up"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="icon-btn sm" title="Subir"><i class="fa-solid fa-arrow-up"></i></button></form>
+            <form method="POST" style="display:inline"><input type="hidden" name="action" value="link_move"><input type="hidden" name="dir" value="down"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="icon-btn sm" title="Bajar"><i class="fa-solid fa-arrow-down"></i></button></form>
+            <form method="POST" style="display:inline" data-confirm="¿Eliminar el enlace {{ l.nombre }}?"><input type="hidden" name="action" value="link_delete"><input type="hidden" name="index" value="{{ loop.index0 }}"><button class="btn btn-danger-soft btn-sm" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></form>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+</div>
+<form method="POST" class="card card-pad row mt-1" style="gap:8px"><input type="hidden" name="action" value="link_add">
+    <i class="fa-solid fa-plus" style="color:var(--brand)"></i>
+    <input type="text" name="nombre" placeholder="Nombre" required style="flex:1;min-width:160px">
+    <input type="url" name="url" placeholder="https://…" required style="flex:2;min-width:240px">
+    <input type="text" name="descripcion" placeholder="Descripción (opcional)" style="flex:1;min-width:160px">
+    <button class="btn btn-secondary btn-sm">Agregar enlace</button>
+</form>
+{% endblock %}

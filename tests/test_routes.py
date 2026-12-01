@@ -1,7 +1,8 @@
 import pytest
 
-PAGES = ["/", "/dashboard", "/presencial", "/programas", "/mensajes", "/mensajes?nivel=sena", "/precios",
-         "/piezas", "/brochures", "/flujos", "/parametrizacion", "/capacitacion", "/brochures?nivel=posgrado"]
+PAGES = ["/", "/presencial", "/mensajes", "/mensajes?nivel=sena", "/precios", "/repositorio",
+         "/piezas", "/brochures", "/parametrizacion", "/brochures?nivel=posgrado"]
+SOLO_ADMIN = ["/dashboard", "/programas"]
 OCULTOS = ["/simulador", "/whatsapp", "/cruce", "/aguachica"]
 
 
@@ -44,10 +45,50 @@ def test_api_titulos_fuzzy(client):
     assert any("Software" in i["titulo"] for i in d["items"])
 
 
-def test_api_asistente_local(client, monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    d = client.post("/api/asistente", json={"message": "precio de ingenieria industrial"}).get_json()
-    assert d["ok"] and d["source"] == "local" and "Ingeniería Industrial" in d["reply"]
+def test_panel_y_explorar_solo_admin(app):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["logged_in"] = True
+    for path in SOLO_ADMIN:
+        r = c.get(path)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/"), path
+    html = c.get("/").get_data(as_text=True)
+    assert 'href="/dashboard" class="side-link' not in html and 'href="/programas" class="side-link' not in html
+    with c.session_transaction() as s:
+        s["admin"] = True
+    for path in SOLO_ADMIN:
+        assert c.get(path).status_code == 200, path
+    html = c.get("/").get_data(as_text=True)
+    assert 'href="/dashboard" class="side-link' in html and 'href="/programas" class="side-link' in html
+
+
+@pytest.mark.parametrize("path", ["/flujos", "/capacitacion"])
+def test_modulos_eliminados(client, path):
+    assert client.get(path).status_code == 404
+    assert client.post("/api/asistente", json={"message": "hola"}).status_code in (404, 405)
+
+
+def test_repositorio(client):
+    html = client.get("/repositorio").get_data(as_text=True)
+    assert "Compromiso general" in html and "Tablero" in html and "Pendiente por cargar" in html
+    assert "docs.google.com" in html and "AccessDenied" not in html
+    r = client.get("/repositorio/documento/Compromiso general.pdf")
+    assert r.status_code == 200 and r.mimetype == "application/pdf"
+    assert client.get("/repositorio/documento/../app.py").status_code == 404
+
+
+def test_admin_repositorio_enlaces(admin):
+    import json, os
+    from core.data import DATA_DIR
+    path = os.path.join(DATA_DIR, "repositorio.json")
+    original = open(path, encoding="utf-8").read()
+    try:
+        r = admin.post("/admin/repositorio", data={"action": "link_add", "nombre": "Prueba", "url": "javascript:alert(1)"})
+        assert "error" in r.headers["Location"]
+        admin.post("/admin/repositorio", data={"action": "link_add", "nombre": "Prueba", "url": "https://example.com"})
+        assert json.load(open(path, encoding="utf-8"))["enlaces"][-1]["nombre"] == "Prueba"
+    finally:
+        open(path, "w", encoding="utf-8").write(original)
 
 
 @pytest.mark.parametrize("path", OCULTOS)
@@ -104,7 +145,7 @@ def test_admin_protegido(client):
 
 
 def test_admin_paginas(admin):
-    for p in ["/admin/dashboard", "/admin/mensajes-comerciales", "/admin/mensajes-sena", "/admin/precios",
+    for p in ["/admin/dashboard", "/admin/repositorio", "/admin/mensajes-comerciales", "/admin/mensajes-sena", "/admin/precios",
               "/admin/piezas", "/admin/brochures", "/admin/config"]:
         assert admin.get(p).status_code == 200, p
 

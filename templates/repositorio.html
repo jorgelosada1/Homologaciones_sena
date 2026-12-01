@@ -1,0 +1,126 @@
+{% extends "layout.html" %}
+{% block title %}Repositorio comercial{% endblock %}
+{% block head %}
+<style>
+    .rep-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+    .rep-sec { margin-bottom: 28px; }
+    .rep-sec > h3 { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--text-2); }
+    .rep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .rep-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; }
+    .rep-top { display: flex; gap: 12px; align-items: flex-start; }
+    .rep-ico { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; font-size: 18px; }
+    .rep-ico.doc { background: linear-gradient(160deg, var(--brand), var(--brand-700)); color: #fff; }
+    .rep-ico.pend { background: var(--surface-3); color: var(--text-3); }
+    .rep-ico.sheet { background: rgba(15,157,88,.12); color: #0f9d58; }
+    .rep-ico.ms { background: rgba(3,120,212,.12); color: #0378d4; }
+    .rep-ico.web { background: var(--blue-soft); color: var(--blue); }
+    .rep-name { font-family: var(--font-display); font-size: 15px; font-weight: 650; line-height: 1.3; }
+    .rep-meta { font-size: 12px; color: var(--text-3); margin-top: 3px; line-height: 1.4; }
+    .rep-actions { display: flex; gap: 6px; margin-top: auto; }
+    .rep-actions .btn { flex: 1; }
+    .rep-card.link:hover .rep-name { color: var(--brand-700); }
+    .rep-card.link .go { margin-left: auto; color: var(--text-3); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2><span class="head-icon blue"><i class="fa-solid fa-folder-open"></i></span> Repositorio comercial</h2>
+        <p>Documentos y enlaces importantes del equipo, siempre a la mano.</p>
+    </div>
+    {% if is_admin %}<div class="actions"><a class="btn btn-secondary" href="/admin/repositorio"><i class="fa-solid fa-pen-to-square"></i> Gestionar</a></div>{% endif %}
+</div>
+
+<div class="rep-toolbar">
+    <div class="input-icon" style="flex:1;min-width:240px"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="q" placeholder="Buscar documento o enlace…" data-page-search><button type="button" class="input-clear"><i class="fa-solid fa-xmark"></i></button></div>
+</div>
+
+<section class="rep-sec" data-group>
+    <h3><i class="fa-regular fa-file-lines"></i> Documentos <span class="badge">{{ repo.documentos|length }}</span></h3>
+    <div class="rep-grid">
+        {% for d in repo.documentos %}
+        {% set url = url_for('repositorio_documento', filename=d.archivo) if d.disponible else '' %}
+        <article class="card {{ 'hoverable' if d.disponible }} rep-card" data-name="{{ d.nombre }} {{ d.descripcion }}">
+            <div class="rep-top">
+                <span class="rep-ico {{ 'doc' if d.disponible else 'pend' }}"><i class="fa-solid {{ 'fa-file-pdf' if d.disponible and d.archivo.lower().endswith('.pdf') else ('fa-file-image' if d.disponible else 'fa-hourglass-half') }}"></i></span>
+                <div style="min-width:0"><div class="rep-name">{{ d.nombre }}</div>
+                    <div class="rep-meta">{% if d.descripcion %}{{ d.descripcion }}<br>{% endif %}{% if d.disponible %}{{ d.archivo.rsplit('.', 1)[-1]|upper }} · {{ d.size|human_size }}{% else %}<span class="badge orange">Pendiente por cargar</span>{% endif %}</div></div>
+            </div>
+            {% if d.disponible %}
+            <div class="rep-actions">
+                <button class="btn btn-primary btn-sm" data-ver="{{ url }}" data-title="{{ d.nombre }}"><i class="fa-regular fa-eye"></i> Ver</button>
+                <a class="btn btn-secondary btn-sm" href="{{ url }}?descargar=1"><i class="fa-solid fa-download"></i> Descargar</a>
+                <button class="icon-btn sm" data-share="{{ url }}" data-file="{{ d.archivo }}" title="Compartir"><i class="fa-solid fa-share-nodes"></i></button>
+            </div>
+            {% endif %}
+        </article>
+        {% else %}
+        <div class="card"><div class="empty" style="padding:24px">Aún no hay documentos.</div></div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="rep-sec" data-group>
+    <h3><i class="fa-solid fa-link"></i> Enlaces <span class="badge">{{ repo.enlaces|length }}</span></h3>
+    <div class="rep-grid">
+        {% for l in repo.enlaces %}
+        {% set tipo = 'sheet' if 'docs.google.com' in l.url else ('ms' if 'sharepoint.com' in l.url or 'office.com' in l.url else 'web') %}
+        <a class="card hoverable rep-card link" href="{{ l.url }}" target="_blank" rel="noopener" data-name="{{ l.nombre }} {{ l.descripcion }}">
+            <div class="rep-top">
+                <span class="rep-ico {{ tipo }}"><i class="{{ 'fa-solid fa-table' if tipo == 'sheet' else ('fa-brands fa-microsoft' if tipo == 'ms' else 'fa-solid fa-globe') }}"></i></span>
+                <div style="min-width:0"><div class="rep-name">{{ l.nombre }}</div>
+                    <div class="rep-meta">{{ l.descripcion or ('Google Sheets' if tipo == 'sheet' else ('SharePoint' if tipo == 'ms' else l.url.split('/')[2])) }}</div></div>
+                <i class="fa-solid fa-arrow-up-right-from-square go"></i>
+            </div>
+        </a>
+        {% else %}
+        <div class="card"><div class="empty" style="padding:24px">Aún no hay enlaces.</div></div>
+        {% endfor %}
+    </div>
+</section>
+<div class="card" id="empty" hidden><div class="empty"><div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div><h4>Sin resultados</h4></div></div>
+
+<div class="modal" id="pdfModal" aria-hidden="true">
+    <div class="modal-box xl" style="height:calc(100vh - 40px);display:flex;flex-direction:column">
+        <div class="modal-head"><h3 id="pdfTitle"></h3>
+            <a class="btn btn-secondary btn-sm" id="pdfDl"><i class="fa-solid fa-download"></i><span class="desktop-only">Descargar</span></a>
+            <a class="btn btn-ghost btn-sm" id="pdfTab" target="_blank" rel="noopener" title="Abrir en otra pestaña"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+            <button class="icon-btn sm" data-close-modal aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div>
+        <iframe id="pdfFrame" title="Documento" style="flex:1;border:0;width:100%;background:var(--surface-2)"></iframe>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+    const { normalize, toast, openModal } = App;
+    const $ = (id) => document.getElementById(id);
+    function ver(url, title) {
+        $('pdfFrame').src = url; $('pdfTitle').textContent = title;
+        $('pdfDl').href = url + '?descargar=1'; $('pdfTab').href = url;
+        openModal('pdfModal');
+    }
+    async function share(url, file) {
+        try {
+            toast('Preparando archivo…', 'info');
+            const blob = await (await fetch(url)).blob();
+            const f = new File([blob], file, { type: blob.type || 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: file }); return; }
+        } catch (e) { if (e.name === 'AbortError') return; }
+        const a = document.createElement('a'); a.href = url + '?descargar=1'; a.download = file; a.click();
+        toast('Tu dispositivo no permite compartir directo: se descargó el archivo para que lo adjuntes.', 'info', 4000);
+    }
+    document.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-ver]'); if (v) ver(v.dataset.ver, v.dataset.title);
+        const s = e.target.closest('[data-share]'); if (s) share(s.dataset.share, s.dataset.file);
+    });
+    $('pdfModal').addEventListener('transitionend', () => { if (!$('pdfModal').classList.contains('open')) $('pdfFrame').src = 'about:blank'; });
+    $('q').addEventListener('input', () => {
+        const t = normalize($('q').value.trim()); let vis = 0;
+        document.querySelectorAll('[data-name]').forEach((c) => { const ok = !t || normalize(c.dataset.name).includes(t); c.hidden = !ok; if (ok) vis++; });
+        document.querySelectorAll('[data-group]').forEach((g) => { g.hidden = !g.querySelector('[data-name]:not([hidden])'); });
+        $('empty').hidden = vis > 0;
+    });
+})();
+</script>
+{% endblock %}

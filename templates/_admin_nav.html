@@ -1,5 +1,5 @@
 <div class="tabs">
-    {% for href, icon, label in [('/admin/dashboard','fa-gauge','Resumen'),('/admin/mensajes-comerciales','fa-comments','Mensajes comerciales'),('/admin/mensajes-sena','fa-graduation-cap','Mensajes SENA'),('/admin/precios','fa-tags','Precios'),('/admin/piezas','fa-images','Piezas'),('/admin/brochures','fa-file-pdf','Brochures'),('/admin/config','fa-sliders','Configuración')] %}
+    {% for href, icon, label in [('/admin/dashboard','fa-gauge','Resumen'),('/admin/mensajes-comerciales','fa-comments','Mensajes comerciales'),('/admin/mensajes-sena','fa-graduation-cap','Mensajes SENA'),('/admin/precios','fa-tags','Precios'),('/admin/piezas','fa-images','Piezas'),('/admin/brochures','fa-file-pdf','Brochures'),('/admin/repositorio','fa-folder-open','Repositorio'),('/admin/config','fa-sliders','Configuración')] %}
     <a class="tab {% if request.path == href or (href != '/admin/dashboard' and request.path.startswith(href)) %}active{% endif %}" href="{{ href }}"><i class="fa-solid {{ icon }}"></i> {{ label }}</a>
     {% endfor %}
     <span class="spacer"></span>

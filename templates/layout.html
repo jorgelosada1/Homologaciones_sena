@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}{{ page_title() }}{% endblock %} · Areandina</title>
-    <meta name="description" content="Sistema de homologaciones SENA de la Universidad Areandina: consulta de programas, mensajes, precios y simulador.">
+    <meta name="description" content="Sistema de homologaciones SENA de la Universidad Areandina: consulta de programas, mensajes, precios y documentos.">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="phone-prefix" content="{{ cfg.telefono_prefijo }}">
     <meta name="theme-color" content="#f4f6f2">
@@ -32,7 +32,7 @@
 <a href="#main" class="hidden">Saltar al contenido</a>
 <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
-        <a class="side-brand" href="/dashboard">
+        <a class="side-brand" href="/">
             <span class="side-logo"><img src="{{ url_for('logo') }}" alt="Areandina"></span>
             <span class="side-brand-text"><strong>Areandina</strong><span>Homologaciones SENA</span></span>
         </a>
@@ -85,7 +85,7 @@
                     </button>
                     <div class="dropdown" id="userMenu" role="menu">
                         <div class="dropdown-header"><strong>Equipo Innovación</strong><span>Asesores Areandina</span></div>
-                        <a href="/dashboard"><i class="fa-solid fa-gauge-high"></i> Panel</a>
+                        {% if is_admin %}<a href="/dashboard"><i class="fa-solid fa-gauge-high"></i> Panel</a>{% endif %}
                         <a href="/admin"><i class="fa-solid fa-shield-halved"></i> Administración</a>
                         <button type="button" data-open-modal="shortcutsModal"><i class="fa-regular fa-keyboard"></i> Atajos de teclado</button>
                         <hr>
@@ -131,7 +131,7 @@
                 <tr><td><kbd>g</kbd> luego <kbd>r</kbd></td><td>Ir a Precios</td></tr>
                 {% if mod_on('simulador') %}<tr><td><kbd>g</kbd> luego <kbd>s</kbd></td><td>Ir al Simulador</td></tr>{% endif %}
                 <tr><td><kbd>g</kbd> luego <kbd>b</kbd></td><td>Ir a Brochures y pensum</td></tr>
-                <tr><td><kbd>g</kbd> luego <kbd>d</kbd></td><td>Ir al Panel</td></tr>
+                <tr><td><kbd>g</kbd> luego <kbd>o</kbd></td><td>Ir al Repositorio comercial</td></tr>
                 {% if mod_on('cruce') %}<tr><td><kbd>g</kbd> luego <kbd>c</kbd></td><td>Ir a Cruce de datos</td></tr>{% endif %}
                 <tr><td><kbd>Esc</kbd></td><td>Cerrar ventanas</td></tr>
                 </tbody>

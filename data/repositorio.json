@@ -1,0 +1,96 @@
+{
+  "documentos": [
+    {
+      "nombre": "Compromiso general",
+      "descripcion": "Acta de compromiso para entregar documentos pendientes de inscripción (4 meses).",
+      "archivo": "Compromiso general.pdf"
+    },
+    {
+      "nombre": "Compromiso del SENA",
+      "descripcion": "Compromiso para renovación de matrícula cuando el SENA aún no expide el diploma.",
+      "archivo": "Compromiso SENA.pdf"
+    },
+    {
+      "nombre": "Certificado bancario",
+      "descripcion": "",
+      "archivo": null
+    },
+    {
+      "nombre": "Certificado de existencia y representación legal",
+      "descripcion": "",
+      "archivo": null
+    },
+    {
+      "nombre": "Fotocopia del representante legal",
+      "descripcion": "Cédula del representante legal.",
+      "archivo": null
+    },
+    {
+      "nombre": "Prácticas de Psicología",
+      "descripcion": "Formato de aceptación de prácticas presenciales para Psicología virtual.",
+      "archivo": "Practicas de Psicologia.pdf"
+    },
+    {
+      "nombre": "RUT Areandina",
+      "descripcion": "Registro Único Tributario de la Fundación Universitaria del Área Andina.",
+      "archivo": null
+    },
+    {
+      "nombre": "Manual de autenticación del correo institucional",
+      "descripcion": "Guía paso a paso para activar el código SMS del correo de estudiantes.",
+      "archivo": "Manual correo institucional.pdf"
+    }
+  ],
+  "enlaces": [
+    {
+      "nombre": "Tablero",
+      "url": "https://docs.google.com/spreadsheets/d/1NA_WN05EclovIJpcZwv8bt_xnILW32UYn5byCUiSbRs/edit?gid=0#gid=0",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Parametrización",
+      "url": "https://docs.google.com/spreadsheets/d/18slQbTPLMMRP_P30o-d12X1UxTeRHC8qcQXrYwfrm3o/edit?gid=1710568477#gid=1710568477",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Crédito U",
+      "url": "https://areandinaeduco.sharepoint.com/sites/cuentaestudiante/_layouts/15/doc2.aspx?sourcedoc=%7B0C9BBD8C-DE78-4E94-85B6-630E3E609D66%7D&file=GESTION%20DE%20CREDITOS%202026%20-%20%202%20-%20Copia%20(2).xlsx&action=default&mobileredirect=true",
+      "descripcion": "Gestión de créditos 2026-2"
+    },
+    {
+      "nombre": "Zonificación",
+      "url": "https://docs.google.com/spreadsheets/d/1bdocLuPNQvGere_WunQjogVTG_Orcn4X/edit?usp=sharing&ouid=108096450032463416686&rtpof=true&sd=true",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Técnicos laborales",
+      "url": "https://docs.google.com/spreadsheets/d/1cVjYFpyoU8wOacaFxjLXjbCPA0Z7SfBy1ZGkEL-7luw/edit?usp=sharing",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Registro de capacitaciones Areandina",
+      "url": "https://docs.google.com/spreadsheets/d/1Va0Ry-gb88CXN-LGvIMkDvfQilU2-_HQmHCemolEGTU/edit?usp=sharing",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Legalización entidades externas",
+      "url": "https://docs.google.com/spreadsheets/d/13f8J6ZgPC9uTUPlZWBosB_u1Rb3pH5qVzAGvqVxSVJY/edit?gid=859935209#gid=859935209",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Mapa",
+      "url": "https://sac.areandina.edu.co/fmi/webd/Areandina",
+      "descripcion": "SAC Areandina"
+    },
+    {
+      "nombre": "Graduado 2pos",
+      "url": "https://docs.google.com/spreadsheets/d/1JkVlYRnu_ZmCpdPDLhEfENkWWlTPkScX/edit?gid=2047148847#gid=2047148847",
+      "descripcion": ""
+    },
+    {
+      "nombre": "Convenios y descuentos",
+      "url": "https://docs.google.com/spreadsheets/d/1eqN13L-dxnI8TomGfZ4U3XLrejky91yxoedK8Hohi2Y/edit?gid=0#gid=0",
+      "descripcion": ""
+    }
+  ]
+}

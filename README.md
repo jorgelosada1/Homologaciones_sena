@@ -15,14 +15,14 @@ Herramienta interna para los asesores de la Universidad Areandina. Sirve para co
 |---|---|
 | **Homologaciones** | Búsqueda que tolera tildes, abreviaturas y errores (“tecnologo en gestion logistica”, “desarollo de sofware”). Muestra semestres homologados, avance de la carrera, valor con descuento SENA, inversión total y ahorro estimado. El mensaje sale personalizado con el nombre del prospecto, puede incluir precios y se envía a WhatsApp con un clic. |
 | **Presencial** | Bogotá, Pereira y Valledupar, o todas a la vez con un comparativo por sede. |
-| **Explorar programas** | Búsqueda inversa: eliges una carrera y ves todos los títulos SENA que homologan en ella. |
+| **Explorar programas** (solo admin) | Búsqueda inversa: eliges una carrera y ves todos los títulos SENA que homologan en ella. |
 | **Simulador** | Programa + título → semestres, descuento SENA y adicional, cuotas, inversión total, ahorro, ruta académica y oferta lista para enviar. |
 | **Mensajes** | Biblioteca de mensajes de pregrado, posgrado y SENA, con buscador, favoritos ⭐, nombre del prospecto y envío directo. |
 | **Precios** | Tarjetas o tabla, orden por precio, descuento editable, oferta por programa y exportación a CSV. |
 | **Envío WhatsApp** | Cola de envío asistido con enlaces wa.me: pegas o importas contactos y envías uno por uno con `{nombre}` y `{saludo}`. Funciona en cualquier sistema operativo, sin bots. |
-| **Panel** | Indicadores, búsquedas por día, títulos más consultados, búsquedas sin resultado (posibles títulos faltantes en el acta), gráficos de programas y precios. |
+| **Panel** (solo admin) | Indicadores, búsquedas por día, títulos más consultados, búsquedas sin resultado (posibles títulos faltantes en el acta), gráficos de programas y precios. |
 | **Cruce de datos** | Caché (la primera carga tarda unos 3 s y las siguientes unos 10 ms), filtros por radar, fechas y rango, distribución por estado y observación, tabla con orden, paginación y selector de columnas, y exportación a **Excel** y CSV. |
-| **Capacitación e IA** | Guía del proceso más un asistente que responde con los datos reales (actas, precios y procesos). Con `ANTHROPIC_API_KEY` usa Claude; sin ella responde con reglas locales. |
+| **Repositorio comercial** | Documentos importantes (compromisos, certificados, formatos) y enlaces de trabajo (tablero, parametrización, crédito, zonificación, convenios…). El admin agrega enlaces y carga los documentos desde Administración → Repositorio; los archivos quedan en `data/documentos/`. |
 | **Brochures y pensum** | Pensum en PDF dividido en dos pestañas, **Pregrado** y **Posgrado** (carpetas `Pensum Pregrados` y `Pensum Posgrados`), con buscador, visor integrado, descarga y botón para compartir. Los PDF que suba el admin aparecen en la pestaña *Otros*. Los resultados de homologación y Explorar programas enlazan directo al pensum del programa. |
 | **Piezas gráficas** | Galería con visor, navegación con flechas y botón **Compartir** (en el celular envía la imagen a WhatsApp). |
 | **Administración** | CRUD de mensajes con vista previa en vivo y reordenamiento. Precios en tabla editable. **Carga del Excel de actas desde la web** (con validación, respaldo y limpieza automática de datos personales). **Configuración global** (descuento SENA, fechas de inicio, ahorros, cuotas). Buscar y reemplazar en todos los mensajes. Piezas con arrastrar y soltar, carpetas y renombrado. |
@@ -34,7 +34,7 @@ Simulador, Envío WhatsApp, Cruce de datos y Aguachica están **ocultos** para l
 La página **Parametrización** se genera a partir del Excel `PARAMETRIZACIÓN 2027.xlsx` (hojas *Pregrado 2027-10*, *Posgrado 2027-30*, *Transferencias y segundo posgrado*, *Prácticas* y *Zonificación*):
 - Muestra la próxima fecha clave con cuenta regresiva, una franja de próximos hitos, una línea de tiempo por cohorte (inscripciones, inducción y clases) y tarjetas por cohorte con su estado (abierta, próxima o cerrada).
 - Incluye una matriz de qué programa abre en qué cohorte (primera vez, SENA y transferencia), con filtros, además de prácticas/opción de grado y un buscador de zonificación por municipio.
-- **Las fechas de inicio de todos los mensajes salen de aquí, por programa** (variable `{inicio}`). Por ejemplo, Economía inicia el 22 de febrero porque solo abre en la cohorte 1B. El asistente también responde "¿cuándo inicia Derecho?".
+- **Las fechas de inicio de todos los mensajes salen de aquí, por programa** (variable `{inicio}`). Por ejemplo, Economía inicia el 22 de febrero porque solo abre en la cohorte 1B.
 - Para el siguiente periodo, sube el nuevo Excel en **Administración → Resumen → Parametrización** y todo se actualiza.
 
 ### Datos 2027
@@ -87,7 +87,6 @@ core/
   data.py              Carga de actas/precios con caché y lógica de homologación
   messages.py          Generación de mensajes para WhatsApp
   cruce.py             Cruce GEN NACIONAL × FUNNEL
-  assistant.py         Asistente (local + Claude opcional)
   security.py          CSRF y límite de intentos
   activity.py          Registro de actividad para analítica
 templates/             Vistas (Jinja2)

@@ -16,7 +16,6 @@ from flask import (Flask, Response, abort, jsonify, redirect, render_template, r
 from werkzeug.utils import secure_filename
 
 from core.activity import ActivityLog
-from core.assistant import answer as assistant_answer, claude_available
 from core.cruce import Cruce
 from core.data import (ACTAS_NOMBRE, DATA_DIR, DEFAULT_CONFIG, PRESENCIAL_NOMBRE, SEDES, DataStore, actas_file,
                        presencial_file, ruta_archivo, ruta_subida,
@@ -241,8 +240,7 @@ NAV = [
         ("/piezas", "fa-images", "Piezas gráficas"),
         ("/brochures", "fa-file-pdf", "Brochures y pensum"),
         ("/parametrizacion", "fa-calendar-days", "Parametrización"),
-        ("/flujos", "fa-headset", "Flujo de llamada"),
-        ("/capacitacion", "fa-user-graduate", "Capacitación e IA"),
+        ("/repositorio", "fa-folder-open", "Repositorio comercial"),
     ]),
     ("Gestión", [
         ("/cruce", "fa-shuffle", "Cruce de datos"),
@@ -258,6 +256,9 @@ MODULOS = {
     "aguachica": {"label": "Aguachica", "prefixes": ("/aguachica",)},
 }
 NAV_MODULO = {"/simulador": "simulador", "/whatsapp": "whatsapp", "/cruce": "cruce", "/aguachica": "aguachica"}
+
+# Páginas que solo ve el administrador (no salen en el menú de los asesores)
+SOLO_ADMIN = {"/dashboard", "/programas"}
 
 TITLES = {item[0]: item[2] for _, items in NAV for item in items}
 TITLES.update({"/sena": "Mensajes SENA", "/admin": "Administración"})
@@ -275,7 +276,8 @@ def nav_visible():
     ocultos = modulos_ocultos()
     out = []
     for section, items in NAV:
-        vis = [it for it in items if NAV_MODULO.get(it[0]) not in ocultos]
+        vis = [it for it in items if NAV_MODULO.get(it[0]) not in ocultos
+               and (it[0] not in SOLO_ADMIN or session.get("admin"))]
         if vis:
             out.append((section, vis))
     return out
@@ -286,6 +288,8 @@ def bloquear_modulos_ocultos():
     """Los módulos ocultos no están disponibles para asesores (el admin sí puede entrar)."""
     if session.get("admin"):
         return
+    if request.path in SOLO_ADMIN:
+        return redirect("/")
     for key in modulos_ocultos():
         mod = MODULOS.get(key)
         if mod and any(request.path == p or request.path.startswith(p + "/") or request.path.startswith(p + "?") for p in mod["prefixes"]):
@@ -588,12 +592,6 @@ def stats():
 # =====================================================
 # PÁGINAS DE CONTENIDO
 # =====================================================
-@app.route("/flujos")
-@login_required
-def flujos():
-    return render_template("flujos.html")
-
-
 MESES_CORTOS = ["", "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
@@ -757,23 +755,35 @@ def parametrizacion():
                            tablas=_tablas_cohortes(d))
 
 
-@app.route("/capacitacion")
-@login_required
-def capacitacion():
-    return render_template("capacitacion.html", ia_claude=claude_available())
+# =====================================================
+# REPOSITORIO COMERCIAL (DOCUMENTOS Y ENLACES)
+# =====================================================
+DOCUMENTOS_DIR = os.path.join(DATA_DIR, "documentos")
 
 
-@app.route("/capacitacion/api/chat", methods=["POST"])
-@app.route("/api/asistente", methods=["POST"])
+def repositorio():
+    data = store.json("repositorio.json", {"documentos": [], "enlaces": []}) or {}
+    docs = []
+    for d in data.get("documentos", []):
+        archivo = d.get("archivo")
+        ok = bool(archivo) and os.path.isfile(os.path.join(DOCUMENTOS_DIR, archivo))
+        docs.append({**d, "disponible": ok, **(file_info(os.path.join(DOCUMENTOS_DIR, archivo)) if ok else {})})
+    return {"documentos": docs, "enlaces": data.get("enlaces", [])}
+
+
+@app.route("/repositorio")
 @login_required
-def api_chat():
-    data = request.get_json(silent=True) or {}
-    msg = str(data.get("message", "")).strip()[:2000]
-    if not msg:
-        return jsonify({"ok": False, "error": "Mensaje vacío"}), 400
-    text, source = assistant_answer(msg, data.get("history") or [], store)
-    activity.log("asistente", msg, 1)
-    return jsonify({"ok": True, "reply": text, "response": text, "source": source})
+def repositorio_view():
+    return render_template("repositorio.html", repo=repositorio())
+
+
+@app.route("/repositorio/documento/<path:filename>")
+@login_required
+def repositorio_documento(filename):
+    if not listed_name(DOCUMENTOS_DIR, filename):
+        abort(404)
+    return send_from_directory(DOCUMENTOS_DIR, filename, conditional=True,
+                               as_attachment=request.args.get("descargar") == "1")
 
 
 # =====================================================
@@ -1335,6 +1345,65 @@ def admin_brochures():
     archivos = [{"name": f, **file_info(os.path.join(BROCHURES_DIR, f))}
                 for f in sorted(os.listdir(BROCHURES_DIR)) if f.lower().endswith(".pdf")]
     return render_template("admin_brochures.html", archivos=archivos)
+
+
+@app.route("/admin/repositorio", methods=["GET", "POST"])
+@admin_only
+def admin_repositorio():
+    os.makedirs(DOCUMENTOS_DIR, exist_ok=True)
+    data = store.json("repositorio.json", {"documentos": [], "enlaces": []}) or {"documentos": [], "enlaces": []}
+    data = {"documentos": list(data.get("documentos", [])), "enlaces": list(data.get("enlaces", []))}
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        idx = request.form.get("index", type=int)
+        docs, links = data["documentos"], data["enlaces"]
+        msg = None
+        if action == "doc_upload" and idx is not None and 0 <= idx < len(docs):
+            f = request.files.get("archivo")
+            if f and f.filename and allowed_file(f.filename, ALLOWED_PDF_EXTENSIONS | ALLOWED_IMAGE_EXTENSIONS):
+                ext = f.filename.rsplit(".", 1)[-1].lower()
+                nombre = (secure_filename(docs[idx]["nombre"]) or f"documento_{idx}") + "." + ext
+                previo = docs[idx].get("archivo")
+                if previo and previo != nombre and listed_name(DOCUMENTOS_DIR, previo):
+                    os.remove(os.path.join(DOCUMENTOS_DIR, previo))
+                f.save(os.path.join(DOCUMENTOS_DIR, nombre))
+                docs[idx]["archivo"] = nombre
+                msg = f"Documento «{docs[idx]['nombre']}» cargado"
+        elif action == "doc_quitar_archivo" and idx is not None and 0 <= idx < len(docs):
+            previo = docs[idx].get("archivo")
+            if previo and listed_name(DOCUMENTOS_DIR, previo):
+                os.remove(os.path.join(DOCUMENTOS_DIR, previo))
+            docs[idx]["archivo"] = None
+        elif action == "doc_add" and request.form.get("nombre", "").strip():
+            docs.append({"nombre": request.form["nombre"].strip()[:120], "descripcion": request.form.get("descripcion", "").strip()[:240], "archivo": None})
+        elif action == "doc_update" and idx is not None and 0 <= idx < len(docs):
+            docs[idx]["nombre"] = request.form.get("nombre", docs[idx]["nombre"]).strip()[:120] or docs[idx]["nombre"]
+            docs[idx]["descripcion"] = request.form.get("descripcion", "").strip()[:240]
+        elif action == "doc_delete" and idx is not None and 0 <= idx < len(docs):
+            previo = docs[idx].get("archivo")
+            if previo and listed_name(DOCUMENTOS_DIR, previo):
+                os.remove(os.path.join(DOCUMENTOS_DIR, previo))
+            docs.pop(idx)
+        elif action in ("link_add", "link_update"):
+            url = request.form.get("url", "").strip()
+            if not url.lower().startswith(("https://", "http://")):
+                return redirect(url_for("admin_repositorio", error="El enlace debe empezar por https://"))
+            item = {"nombre": request.form.get("nombre", "").strip()[:120] or url[:60], "url": url[:2000],
+                    "descripcion": request.form.get("descripcion", "").strip()[:240]}
+            if action == "link_add":
+                links.append(item)
+            elif idx is not None and 0 <= idx < len(links):
+                links[idx] = item
+        elif action == "link_delete" and idx is not None and 0 <= idx < len(links):
+            links.pop(idx)
+        elif action in ("doc_move", "link_move") and idx is not None:
+            lst = docs if action == "doc_move" else links
+            j = idx + (1 if request.form.get("dir") == "down" else -1)
+            if 0 <= idx < len(lst) and 0 <= j < len(lst):
+                lst[idx], lst[j] = lst[j], lst[idx]
+        store.save("repositorio.json", data)
+        return redirect(url_for("admin_repositorio", ok=msg) if msg else url_for("admin_repositorio"))
+    return render_template("admin_repositorio.html", repo=repositorio(), ok=request.args.get("ok"), error=request.args.get("error"))
 
 
 # =====================================================

@@ -15,3 +15,7 @@ data/backups/
 data/archivos/
 whatsapp/numeros.txt
 whatsapp/config.txt
+
+# Documentos del repositorio comercial: solo se versionan los formatos públicos (git add -f).
+# Los sensibles (cédula, RUT, certificados) se cargan desde Administración → Repositorio.
+data/documentos/*

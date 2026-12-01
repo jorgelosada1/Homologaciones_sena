@@ -29,7 +29,7 @@
 <div class="page-head">
     <div>
         <h2><span class="head-icon orange"><i class="fa-solid fa-tags"></i></span> Precios {{ cfg.anio }}</h2>
-        <p>Valor por semestre de cada programa virtual, con su descuento y, en pregrado, el precio para egresado SENA. Genera la oferta para el prospecto en un clic.</p>
+        <p>Valor por semestre de cada programa virtual, con su descuento y, en pregrado, el precio para egresado SENA. En <b>Oferta</b> puedes ajustar el % de descuento y el mensaje se recalcula.</p>
     </div>
     <div class="actions">
         <button class="btn btn-secondary" id="exportCsv"><i class="fa-solid fa-file-excel" style="color:#1d7044"></i> Descargar en Excel</button>
@@ -61,6 +61,12 @@
         <div style="padding:14px 20px 0" class="row">
             <div class="seg" id="ofTipo"><button data-t="pv" class="active">Primera vez</button><button data-t="sena">Egresado SENA</button></div>
             <span class="small muted" id="ofNota"></span>
+        </div>
+        <div style="padding:12px 20px 0" class="row">
+            <label class="label" for="ofDesc" style="margin:0">Descuento</label>
+            <div class="input-icon" style="width:120px"><i class="fa-solid fa-percent"></i><input type="number" id="ofDesc" min="0" max="100" step="1" style="height:38px"></div>
+            <span class="small" id="ofFinal"></span>
+            <button class="btn btn-ghost btn-sm" id="ofReset" type="button" title="Volver al descuento de la lista"><i class="fa-solid fa-rotate-left"></i> Original</button>
         </div>
         <div class="wa-preview" style="border-radius:0;margin-top:14px"><div class="wa-bubble" id="ofertaTxt" data-time="ahora ✓✓"></div></div>
         <div class="modal-foot">
@@ -126,10 +132,11 @@
         }
     }
 
+    const descLista = () => (oferta.tipo === 'sena' && oferta.p.descuento_sena != null ? oferta.p.descuento_sena : (oferta.p.descuento || 0));
     function textoOferta() {
         const p = oferta.p; if (!p) return '';
         const esSena = oferta.tipo === 'sena' && p.descuento_sena != null;
-        const d = esSena ? p.descuento_sena : (p.descuento || 0);
+        const d = oferta.desc;
         const fin = p.valor - Math.round(p.valor * d / 100), ah = p.valor - fin;
         let t = `🎓 *Oferta Universidad Areandina*\n*${p.programa}* – 100% virtual\n\n💰 Valor del semestre: *${money(p.valor)}*\n`;
         if (d) t += `🏷️ ${esSena ? 'Como egresado SENA tienes' : 'Tienes'} un *${d}% de descuento*, ahorras *${money(ah)}* por semestre.\n✅ *Valor final por semestre: ${money(fin)}*\n`;
@@ -144,15 +151,23 @@
         if (p.descuento_sena == null && oferta.tipo === 'sena') oferta.tipo = 'pv';
         $('ofTipo').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.t === oferta.tipo));
         $('ofNota').textContent = p.nivel !== 'pos' && p.descuento_sena == null ? 'Este programa no tiene descuento SENA.' : '';
+        if (oferta.desc == null) oferta.desc = descLista();
+        $('ofDesc').value = oferta.desc;
+        const fin = p.valor - Math.round(p.valor * oferta.desc / 100);
+        $('ofFinal').innerHTML = `Valor final: <b>${money(fin)}</b>`;
+        $('ofReset').hidden = oferta.desc === descLista();
         $('ofertaTxt').innerHTML = waFormat(textoOferta());
     }
     $('out').addEventListener('click', (e) => {
         if (!e.target.closest('[data-oferta]')) return;
         oferta.p = DATA.find((x) => x.id === +e.target.closest('[data-id]').dataset.id);
         oferta.tipo = oferta.p.descuento_sena != null ? 'sena' : 'pv';
+        oferta.desc = null;
         pintarOferta(); openModal('ofertaModal');
     });
-    $('ofTipo').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b && !b.disabled) { oferta.tipo = b.dataset.t; pintarOferta(); } });
+    $('ofTipo').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b && !b.disabled) { oferta.tipo = b.dataset.t; oferta.desc = null; pintarOferta(); } });
+    $('ofDesc').addEventListener('input', (e) => { const v = Math.max(0, Math.min(100, Math.round(+e.target.value || 0))); oferta.desc = v; pintarOferta(); });
+    $('ofReset').addEventListener('click', () => { oferta.desc = null; pintarOferta(); });
     $('ofCopy').onclick = () => copyText(textoOferta(), '¡Oferta copiada!', oferta.p.programa);
     $('ofWa').onclick = () => openWhatsApp($('phone').value, textoOferta(), oferta.p.programa);
     $('q').addEventListener('input', debounce(render, 120));

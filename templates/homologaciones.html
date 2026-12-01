@@ -104,7 +104,8 @@
 <div id="results"></div>
 
 <section id="welcome" class="welcome-grid stagger">
-    <a class="card hoverable quick" href="/programas"><i class="fa-solid fa-diagram-project" style="background:var(--blue-soft);color:var(--blue)"></i><strong>Explorar por programa</strong><span>Qué títulos homologan cada carrera</span></a>
+    {% if is_admin %}<a class="card hoverable quick" href="/programas"><i class="fa-solid fa-diagram-project" style="background:var(--blue-soft);color:var(--blue)"></i><strong>Explorar por programa</strong><span>Qué títulos homologan cada carrera</span></a>
+    {% else %}<a class="card hoverable quick" href="/repositorio"><i class="fa-solid fa-folder-open" style="background:var(--blue-soft);color:var(--blue)"></i><strong>Repositorio comercial</strong><span>Documentos y enlaces importantes</span></a>{% endif %}
     {% if mod_on('simulador') %}<a class="card hoverable quick" href="/simulador"><i class="fa-solid fa-calculator" style="background:var(--orange-soft);color:var(--orange)"></i><strong>Simulador de inversión</strong><span>Calcula costo total y ahorro</span></a>
     {% else %}<a class="card hoverable quick" href="/brochures?nivel=pregrado"><i class="fa-solid fa-book-open" style="background:var(--orange-soft);color:var(--orange)"></i><strong>Pensum de programas</strong><span>Plan de estudios en PDF</span></a>{% endif %}
     <a class="card hoverable quick" href="/mensajes"><i class="fa-solid fa-comments" style="background:var(--purple-soft);color:var(--purple)"></i><strong>Biblioteca de mensajes</strong><span>Pregrado, posgrado y SENA</span></a>
@@ -146,6 +147,7 @@
 (() => {
     const { escapeHtml, money, normalize, highlight, waFormat, copyText, openWhatsApp, toast, api, store, debounce } = App;
     const TITULOS = {{ titulos | tojson }};
+    const IS_ADMIN = {{ is_admin | tojson }};
     const SIM_ON = {{ mod_on('simulador') | tojson }};
     const NORM = TITULOS.map((t) => normalize(t));
     const $ = (id) => document.getElementById(id);
@@ -280,7 +282,7 @@
             st.innerHTML = `<div class="alert warning mt-2 fade-up"><i class="fa-solid fa-wand-magic-sparkles"></i><div>No encontré “<b>${escapeHtml(d.query)}</b>” exacto. Mostrando <b>${escapeHtml(d.grupos[0].titulo)}</b>.${d.sugerencias.length ? ` <span class="muted">También podría ser:</span> ` + d.sugerencias.map((s) => `<button class="chip" style="margin:3px" data-q="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('') : ''}</div></div>`;
         }
         if (!d.grupos.length) {
-            $('results').innerHTML = `<div class="card mt-2 fade-up"><div class="empty"><div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div><h4>No encontré homologaciones para “${escapeHtml(d.query)}”</h4><p>Revisa el nombre del título o prueba con palabras clave (ej. “logística”, “contable”).</p>${d.sugerencias.length ? `<div class="row" style="justify-content:center;margin-top:16px">${d.sugerencias.map((s) => `<button class="chip" data-q="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}<div class="row" style="justify-content:center;margin-top:16px"><a class="btn btn-secondary btn-sm" href="/presencial?q=${encodeURIComponent(d.query)}"><i class="fa-solid fa-school"></i> Probar en presencial</a><a class="btn btn-secondary btn-sm" href="/programas"><i class="fa-solid fa-diagram-project"></i> Explorar programas</a></div></div></div>`;
+            $('results').innerHTML = `<div class="card mt-2 fade-up"><div class="empty"><div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div><h4>No encontré homologaciones para “${escapeHtml(d.query)}”</h4><p>Revisa el nombre del título o prueba con palabras clave (ej. “logística”, “contable”).</p>${d.sugerencias.length ? `<div class="row" style="justify-content:center;margin-top:16px">${d.sugerencias.map((s) => `<button class="chip" data-q="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}<div class="row" style="justify-content:center;margin-top:16px"><a class="btn btn-secondary btn-sm" href="/presencial?q=${encodeURIComponent(d.query)}"><i class="fa-solid fa-school"></i> Probar en presencial</a>${IS_ADMIN ? '<a class="btn btn-secondary btn-sm" href="/programas"><i class="fa-solid fa-diagram-project"></i> Explorar programas</a>' : ''}</div></div></div>`;
             return;
         }
         const groups = d.grupos.map((g) => `
